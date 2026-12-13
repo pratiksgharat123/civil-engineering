@@ -37,13 +37,24 @@ python3 -m http.server 8080
 
 Then visit `http://localhost:8080`.
 
-The browser calculator provides:
+The browser calculator provides straight-flight, dog-legged, open-well, and
+circular staircase layouts. It provides:
 
 - riser, tread, going, pitch, Blondel `2R + T`, and headroom checks;
 - preliminary waist-slab loads and factored simply supported design moment;
 - IS 456-style singly reinforced flexural steel and distribution steel estimates;
 - plan and elevation SVG drawings;
 - printable browser output and downloadable combined SVG.
+
+Dog-legged/open-well plans use two returning flights and an intermediate
+landing; open-well width is adjustable. Circular plans use an inner radius,
+flight width, and 180°/360° sweep, with tread going calculated at the walking
+line. Elevations are schematic projections, not construction drawings.
+
+For these layouts the RCC numbers remain a generic simply supported one-metre
+strip estimate. They do not model the actual support conditions, torsion,
+curved/waist-slab behavior, or load path of dog-legged, open-well, or circular
+stairs. Do not use the estimates as reinforcement design for those stairs.
 
 The Python advanced calculation is also available from the CLI:
 

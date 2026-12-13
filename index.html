@@ -11,7 +11,7 @@
     <header>
       <p class="eyebrow">Civil Engineering Tool</p>
       <h1>Indian Staircase Design Calculator</h1>
-      <p class="subtitle">Preliminary straight-flight geometry and RCC waist-slab design</p>
+      <p class="subtitle">Preliminary staircase geometry, RCC estimates, and layout drawings</p>
     </header>
 
     <section class="notice" role="note">
@@ -26,15 +26,29 @@
         <h2>Input parameters</h2>
         <fieldset>
           <legend>Geometry</legend>
+          <label>Staircase type
+            <select id="stairType">
+              <option value="straight">Straight flight</option>
+              <option value="doglegged">Dog-legged (180°)</option>
+              <option value="openwell">Open-well (180°)</option>
+              <option value="circular">Circular</option>
+            </select>
+          </label>
           <label>Floor-to-floor height (mm)<input id="height" type="number" min="100" value="3000"></label>
           <label>Preferred riser (mm)<input id="riser" type="number" min="50" value="175"></label>
-          <label>Tread depth (mm)<input id="tread" type="number" min="100" value="250"></label>
+          <label id="treadField">Tread depth (mm)<input id="tread" type="number" min="100" value="250"></label>
           <label>Stair width (mm)<input id="width" type="number" min="500" value="1000"></label>
-          <label>Landing width (mm)<input id="landing" type="number" min="500" value="1200"></label>
+          <label id="landingField">Landing width (mm)<input id="landing" type="number" min="500" value="1200"></label>
           <label>Clear headroom (mm)<input id="headroom" type="number" min="1500" value="2100"></label>
+          <label id="wellField" hidden>Open-well clear width (mm)<input id="well" type="number" min="0" value="300"></label>
+          <label id="radiusField" hidden>Inner radius (mm)<input id="radius" type="number" min="100" value="300"></label>
+          <label id="sweepField" hidden>Circular sweep (degrees)
+            <select id="sweep"><option>180</option><option selected>360</option></select>
+          </label>
         </fieldset>
         <fieldset>
           <legend>RCC waist slab</legend>
+          <p class="dim">Preliminary one-metre simply-supported strip only; it does not model type-specific support/load paths.</p>
           <label>Waist slab thickness (mm)<input id="waist" type="number" min="100" value="150"></label>
           <label>Effective span (mm)<input id="span" type="number" min="500" value="4000"></label>
           <label>Concrete grade f<sub>ck</sub> (MPa)<input id="fck" type="number" min="20" value="25"></label>
