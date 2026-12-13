@@ -1,6 +1,6 @@
 import unittest
 
-from staircase import design_staircase
+from staircase import design_advanced_staircase, design_staircase
 
 
 class StaircaseDesignTests(unittest.TestCase):
@@ -29,6 +29,26 @@ class StaircaseDesignTests(unittest.TestCase):
             design_staircase(3000, -175)
         with self.assertRaisesRegex(ValueError, "tread_depth_mm"):
             design_staircase(3000, 175, 0)
+
+    def test_advanced_reinforced_concrete_design(self):
+        design = design_advanced_staircase(
+            floor_height_mm=3000,
+            preferred_riser_mm=150,
+            tread_depth_mm=300,
+            width_mm=1000,
+            waist_slab_mm=150,
+            live_load_kn_m2=3,
+            finishes_kn_m2=1,
+        )
+
+        self.assertEqual(design.geometry.number_of_risers, 20)
+        self.assertGreater(design.factored_load_kn_m2, 0)
+        self.assertGreater(design.design_moment_kn_m_per_m, 0)
+        self.assertGreater(design.required_steel_mm2_per_m, 0)
+        self.assertGreater(design.main_bar_spacing_mm, 0)
+        self.assertLessEqual(design.main_bar_spacing_mm, 300)
+        self.assertTrue(design.checks["riser"])
+        self.assertTrue(design.checks["tread"])
 
 
 if __name__ == "__main__":
