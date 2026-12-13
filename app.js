@@ -258,32 +258,80 @@ function renderCircularPlan(d) {
 function renderElevation(d) {
   const baseX = 85;
   const baseY = 345;
-  const scale = Math.min(740 / Math.max(d.going, 1), 270 / d.height);
+  const isReturn = d.stairType === "doglegged" || d.stairType === "openwell";
+  const flight1Risers = isReturn ? Math.ceil(d.risers / 2) : d.risers;
+  const flight2Risers = isReturn ? d.risers - flight1Risers : 0;
+  const flight1Treads = Math.max(0, flight1Risers - 1);
+  const flight2Treads = Math.max(0, flight2Risers - 1);
+  const flight1Run = flight1Treads * d.tread;
+  const flight2Run = flight2Treads * d.tread;
+  const landingRun = isReturn ? d.landing : 0;
+  const horizontalExtent = isReturn
+    ? Math.max(flight1Run, flight2Run) + landingRun
+    : d.going;
+  const scale = Math.min(700 / Math.max(horizontalExtent, 1), 250 / d.height);
   const stepW = d.tread * scale;
   const stepH = d.riser * scale;
-  let path = `M ${baseX} ${baseY} v ${-stepH}`;
-  if (d.stairType === "doglegged" || d.stairType === "openwell") {
-    for (let i = 0; i < d.flight1Treads; i++) path += ` h ${stepW} v ${-stepH}`;
-    path += ` h ${d.landing * scale}`;
-    for (let i = 0; i < d.flight2Treads; i++) path += ` h ${stepW} v ${-stepH}`;
-  } else {
-    for (let i = 0; i < d.treads; i++) path += ` h ${stepW} v ${-stepH}`;
-  }
-  const endX = baseX + (d.stairType === "doglegged" || d.stairType === "openwell"
-    ? (d.flight1Treads + d.flight2Treads) * stepW + d.landing * scale
-    : d.treads * stepW);
-  const endY = baseY - d.height * scale;
-  path += ` L ${endX} ${baseY} Z`;
+  const flight1RunPx = flight1Run * scale;
+  const flight2RunPx = flight2Run * scale;
+  const landingPx = landingRun * scale;
+  const floorY = baseY - d.height * scale;
+  let geometry;
+  let description;
+  let extentX;
 
-  $("elevation").innerHTML = `
-    <svg id="elevationSvg" viewBox="0 0 920 430" role="img" aria-label="${d.stairType} staircase elevation drawing">
+  if (isReturn) {
+    const intermediateY = baseY - flight1Risers * stepH;
+    const firstEndX = baseX + flight1RunPx;
+    const secondStartX = firstEndX + landingPx;
+    const secondEndX = secondStartX - flight2RunPx;
+    let firstPath = `M ${baseX} ${baseY} v ${-stepH}`;
+    for (let i = 0; i < flight1Treads; i++) firstPath += ` h ${stepW} v ${-stepH}`;
+    firstPath += ` L ${firstEndX} ${baseY} Z`;
+
+    let secondPath = `M ${secondStartX} ${intermediateY} v ${-stepH}`;
+    for (let i = 0; i < flight2Treads; i++) secondPath += ` h ${-stepW} v ${-stepH}`;
+    secondPath += ` L ${secondEndX} ${intermediateY} Z`;
+
+    geometry = `
+      <path class="step" d="${firstPath}"/>
+      <rect class="part" x="${firstEndX}" y="${intermediateY - 3}" width="${landingPx}" height="6"/>
+      <path class="step" d="${secondPath}"/>
+      <line class="axis" x1="${baseX - 20}" y1="${baseY}" x2="${firstEndX + 15}" y2="${baseY}"/>
+      <line class="axis" x1="${Math.min(secondEndX, baseX) - 15}" y1="${floorY}" x2="${Math.max(secondEndX, baseX) + 20}" y2="${floorY}"/>
+      <text class="dim" x="${firstEndX}" y="${intermediateY - 10}">INTERMEDIATE LANDING</text>
+      <text class="dim" x="${baseX}" y="${baseY + 25}">LOWER FLOOR</text>
+      <text class="dim" x="${Math.max(baseX, secondEndX)}" y="${floorY - 8}">UPPER FLOOR</text>
+      <text class="dim" x="${baseX + flight1RunPx / 2 - 35}" y="${baseY - flight1Risers * stepH / 2}">FLIGHT 1</text>
+      <text class="dim" x="${secondEndX + flight2RunPx / 2 - 35}" y="${intermediateY - flight2Risers * stepH / 2}">FLIGHT 2</text>`;
+    description = `${d.stairType} return-stair side elevation`;
+    extentX = Math.max(firstEndX + landingPx, secondStartX, secondEndX);
+  } else {
+    let path = `M ${baseX} ${baseY} v ${-stepH}`;
+    for (let i = 0; i < d.treads; i++) path += ` h ${stepW} v ${-stepH}`;
+    const endX = baseX + d.going * scale;
+    path += ` L ${endX} ${baseY} Z`;
+    geometry = `
       <path class="step" d="${path}"/>
-      <line class="axis" x1="${baseX - 20}" y1="${baseY}" x2="${Math.min(890, endX + 30)}" y2="${baseY}"/>
-      <line class="axis" x1="${baseX}" y1="${endY - 20}" x2="${baseX}" y2="${baseY + 15}"/>
-      <text class="dim" x="${baseX}" y="25">${d.stairType.toUpperCase()} ELEVATION - SCHEMATIC / NOT TO SCALE</text>
+      <line class="axis" x1="${baseX - 15}" y1="${baseY}" x2="${endX + 15}" y2="${baseY}"/>
+      <line class="axis" x1="${baseX - 15}" y1="${floorY}" x2="${endX + 15}" y2="${floorY}"/>
+      <text class="dim" x="${baseX + (endX - baseX) / 2 - 35}" y="${baseY + 24}">${d.going.toFixed(0)} mm GOING</text>`;
+    description = d.stairType === "circular"
+      ? "Circular stair developed elevation along walking line"
+      : "Straight staircase side elevation";
+    extentX = endX;
+  }
+
+  const title = d.stairType === "circular"
+    ? "CIRCULAR - DEVELOPED ELEVATION AT WALKING LINE"
+    : `${d.stairType.toUpperCase()} ELEVATION - SCHEMATIC / NOT TO SCALE`;
+  $("elevation").innerHTML = `
+    <svg id="elevationSvg" viewBox="0 0 920 430" role="img" aria-label="${description}">
+      ${geometry}
+      <line class="axis" x1="${baseX - 15}" y1="${floorY}" x2="${Math.min(900, extentX + 20)}" y2="${floorY}"/>
+      <text class="dim" x="${baseX}" y="25">${title}</text>
       <text class="dim" x="${baseX}" y="43">Floor height ${d.height} mm | R ${d.riser.toFixed(1)} mm | T ${d.tread.toFixed(1)} mm | ${d.pitch.toFixed(1)}°</text>
-      <text class="dim" x="${baseX + Math.max(50, (endX - baseX) / 2 - 60)}" y="${baseY + 28}">${d.going.toFixed(0)} mm flight going</text>
-      ${d.stairType === "circular" ? `<text class="dim" x="${baseX}" y="405">Helical projection simplified; verify radial/structural design separately.</text>` : ""}
+      ${d.stairType === "circular" ? `<text class="dim" x="${baseX}" y="405">Inner radius ${d.innerRadius} mm | Sweep ${d.sweepDegrees}° | Not a structural helical section</text>` : ""}
     </svg>`;
 }
 
